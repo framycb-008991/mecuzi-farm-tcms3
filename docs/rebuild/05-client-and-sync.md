@@ -1,0 +1,17 @@
+# Client API and offline synchronization
+
+Use the [frontend](references/FRONTEND_SPEC.md), [administration console](references/ADMIN_OPERATIONS_DASHBOARD_SPEC.md) and [i18n](references/I18N_SPEC.md) references for screens, fields and locale behavior. Build six role destinations: management, field technician, production, system administration, administrative operations and shared operational entry. Derive navigation from verified current membership and preserve a non-interactive role label. Implement keyboard access, low-bandwidth payloads, mobile-first field forms, accessible error messages and sync progress. Use pt-MZ as default, en-GB and zh-TW for institutional use. Localize labels, validation, status, dates and exports while storing canonical codes and units.
+
+| Use case | Interface and contract |
+|---|---|
+| Session and employee management | Server endpoints for login, activation, challenge, verification, logout, admin employee provisioning and reset. Expose generic login errors and structured validation codes. |
+| Reads | Paginated RLS-scoped queries or read endpoints. Filter by allowed farm, date, field and unit. Management report reads take period and scope filters. |
+| Domain commands | Named RPCs or Edge Functions for submit, review, approve, reconcile, pay and transfer. Accept record ID, idempotency key, validated fields and expected version. Derive actor from session. |
+| Offline batch | `POST /sync/field-reports` and equivalent operational entry batch. Accept client UUID, entity type, schema version, captured timestamp, base version, payload and local attachment references. Return per-item accepted, duplicate, conflict, forbidden or invalid with stable error codes. |
+| Evidence | Reserve attachment metadata against an authorized record, upload to a protected path and confirm completion. Authorize downloads against the underlying record and issue short-lived URLs when needed. |
+
+Local IndexedDB stores an account-scoped queue and only the assigned reference records needed in the field. Cache the app shell and translation resources. Avoid caching sensitive reports, credentials or protected network responses in the service worker. Record device capture time and server receipt time separately. Show draft, pending, synced and needs-review states. Retry on reconnect, app resume and manual Sync, with bounded exponential backoff. Support a foreground path across browsers.
+
+The server stores a unique receipt for each farm, employee and client command ID. Store the payload hash with the receipt in the same transaction as the mutation and audit event. An identical replay returns the previous result. Changed content with the same key or a stale base version returns a conflict. Process batch items independently so a rejected item does not undo successful records. Resolve conflicts visibly and send a new command after correction. Queue evidence separately, verify size and MIME type, and clean up expired orphan uploads.
+
+Require online MFA for new sessions. During connectivity loss, allow an already authorized device to capture allowed drafts within an approved offline window and reauthenticate before uploading. Define shared-device rules and pending draft recovery before rollout. On logout clear cached data for the prior account and provide a clear decision for pending work. Verify that a second account cannot access the first account’s local state.
