@@ -1,5 +1,5 @@
 insert into public.farms (code, name)
-values ('MECUZI-DEMO', 'Mecuzi Demo Farm');
+values ('MECUZI-DEMO', 'Mecuzi Farm');
 
 insert into public.production_points (farm_id, code, name, is_main_office)
 select farm.id, point.code, point.name, point.is_main_office

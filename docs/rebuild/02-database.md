@@ -4,6 +4,8 @@ Use UUID primary keys, UTC `timestamptz` for events, `date` for farm business da
 
 ## Schema inventory and invariants
 
+Mecuzi Farm is the single farm in this deployment and in test fixtures. Farm IDs remain as relational keys. Employee access is scoped by role, unit, field or ownership within Mecuzi Farm.
+
 | Group | Tables and critical relations |
 |---|---|
 | Identity | farms, production_points, employees, roles, permissions, role_permissions, employee_assignments, staff_auth_sessions. Link each employee to a unique Auth user and unique employee number. Field and unit scopes use explicit assignment rows. |
