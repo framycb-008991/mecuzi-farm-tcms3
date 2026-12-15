@@ -8,7 +8,7 @@ Target Farm project qkcqjaihdrrmrkmgiejy. Never run these migrations on the Port
 
 1. Database (Farm owner)
 Save a database backup, current deployment and previous function settings. Confirm the project.
-From the private branch root with Node 24 and Supabase CLI installed, sign in:
+From the private branch root with Node 24 and Supabase CLI 3.5.0 installed, sign in:
   supabase login
   supabase link --project-ref qkcqjaihdrrmrkmgiejy
   supabase migration list
@@ -34,7 +34,7 @@ Supabase organization ownership and Farm application roles are separate.
 3. Gateway
   supabase secrets set --env-file deploy/farm.env --project-ref qkcqjaihdrrmrkmgiejy
   supabase functions deploy tcms-farm --project-ref qkcqjaihdrrmrkmgiejy
-Use the supplied supabase/config.toml. The function validates Portal credentials via tcms3-context.
+Use the supplied supabase/config.jsonc. The function validates Portal credentials via tcms3-context.
 Keep the Farm service key server-side. No Portal password or secret is required.
 After checking legacy staff have Portal access, deploy the guarded legacy function if installed:
   supabase functions deploy employee-sign-in --project-ref qkcqjaihdrrmrkmgiejy
@@ -64,4 +64,5 @@ Return gateway check output, deployed commit, site origin and failed step if any
 
 Rollback: restrict site access, restore previous site and function versions/configuration.
 Preserve memberships, audit history and operational records. Do not drop schemas or run reset.
+
 
