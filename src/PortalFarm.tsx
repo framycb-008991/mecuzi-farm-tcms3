@@ -19,7 +19,9 @@ export default function PortalFarm() {
     let pending = ''
     let operation = ''
     let timer: number | undefined
+    let ended = false
     function send(next: string) {
+      if (ended || pending) return
       window.clearTimeout(timer)
       pending = crypto.randomUUID()
       operation = next
@@ -35,6 +37,7 @@ export default function PortalFarm() {
       const data = event.data
       if (event.origin !== origin || event.source !== opener || data?.version !== 1 || data?.module !== 'TCMS3') return
       if (data.type === 'tcms.module.closed') {
+        ended = true
         pending = ''
         window.clearTimeout(timer)
         setAvailable(false)
@@ -53,6 +56,7 @@ export default function PortalFarm() {
         setPoints(Array.isArray(data.result) ? data.result : [])
       } else {
         const approved = data.result?.state === 'approved'
+        if (!approved || !data.result?.permissions?.includes('farm.points.read')) setPoints([])
         setAvailable(approved && data.result?.permissions?.includes('farm.points.read') === true)
         setStatus(approved ? 'Farm access approved.' : `Farm access: ${data.result?.state || 'none'}.`)
       }
@@ -60,8 +64,21 @@ export default function PortalFarm() {
     function onRequest(event: Event) { send((event as CustomEvent<string>).detail) }
     window.addEventListener('message', receive)
     window.addEventListener('tcms3-request', onRequest)
-    send('access.status')
+    const initial = window.setTimeout(() => send('access.status'), 0)
+    const refresh = window.setInterval(() => {
+      if (ended) return
+      if (opener.closed) {
+        ended = true
+        pending = ''
+        window.clearTimeout(timer)
+        setAvailable(false)
+        setPoints([])
+        setStatus('Your Portal session ended. Open Farm again from the Portal.')
+      } else send('access.status')
+    }, 30000)
     return () => {
+      window.clearTimeout(initial)
+      window.clearInterval(refresh)
       window.clearTimeout(timer)
       window.removeEventListener('message', receive)
       window.removeEventListener('tcms3-request', onRequest)

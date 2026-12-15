@@ -2,6 +2,10 @@
 
 This repository contains the standalone TCMS3 Farm Management module. Build from the repository root with `npm ci`, `npm run lint`, and `npm run build`. Deploy the generated `dist/` independently. [TCMS integration](TCMS-INTEGRATION.md) defines the current authentication and handoff contract. The rebuild documents in `docs/rebuild/` retain the earlier requirements and planning material.
 
+## GitHub Pages
+
+Push reviewed changes to `main` to build and deploy the frontend at [Mecuzi Farm on GitHub Pages](https://framycb-008991.github.io/mecuzi-farm-tcms3/). The workflow publishes the built `dist/` artifact with the Portal entry URL. The Portal launch configuration must use this URL and allow its exact origin. Supabase migrations and Edge Functions are managed separately.
+
 ## Farm Supabase setup
 
 The default build is TCMS3 Portal mode. See [TCMS integration](TCMS-INTEGRATION.md) for the gateway and broker contract. The instructions below describe the pre-integration standalone test setup. To use that setup deliberately in an isolated test environment, set `VITE_FARM_MODE=standalone` and set the test Edge Function secret `FARM_ENABLE_LEGACY_LOGIN=true`.
