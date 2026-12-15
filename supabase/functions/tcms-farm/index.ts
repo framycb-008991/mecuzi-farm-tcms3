@@ -1,4 +1,5 @@
 const operations = new Set(['access.status', 'access.request', 'access.review', 'access.decide', 'points.read'])
+const fieldOperations = new Set(['fields.read', 'field_reports.create', 'field_reports.list_own', 'field_reports.review_queue', 'field_reports.review'])
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const centralDenials = new Set(['PASSWORD_CHANGE_REQUIRED', 'ACCOUNT_DISABLED', 'GLOBAL_LOCKED'])
 const localDenials = new Set(['ACCESS_PENDING', 'ACCESS_DENIED', 'GLOBAL_LOCKED'])
@@ -29,7 +30,9 @@ Deno.serve(async (request) => {
   const authorization = request.headers.get('authorization')
   if (!authorization || !/^Bearer \S+$/i.test(authorization)) return fail('UNAUTHENTICATED', 401)
   const body = await request.json().catch(() => null)
-  if (!operations.has(body?.operation)) return fail('VALIDATION_ERROR', 400)
+  const fieldOperation = fieldOperations.has(body?.operation)
+  if (!fieldOperation && !operations.has(body?.operation)) return fail('VALIDATION_ERROR', 400)
+  if (fieldOperation && Deno.env.get('TCMS_FIELD_REPORTS_ENABLED') !== 'true') return fail('SERVICE_UNAVAILABLE', 503)
 
   try {
     // The Portal endpoint must validate the token and look up current account state on every request.
@@ -52,7 +55,8 @@ Deno.serve(async (request) => {
       return fail('SERVICE_UNAVAILABLE', 503)
     }
 
-    const result = await fetch(`${farmUrl}/rest/v1/rpc/tcms3_dispatch`, {
+    const dispatch = fieldOperation ? 'tcms3_production' : 'tcms3_dispatch'
+    const result = await fetch(`${farmUrl}/rest/v1/rpc/${dispatch}`, {
       method: 'POST',
       headers: { apikey: farmKey!, authorization: `Bearer ${farmKey}`, 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(5000),

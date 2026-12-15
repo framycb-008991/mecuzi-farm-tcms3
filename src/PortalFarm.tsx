@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 const portal = import.meta.env.VITE_TCMS_PORTAL_URL
 const origin = portal ? new URL(portal).origin : ''
+const FieldReports = import.meta.env.VITE_FARM_FIELD_REPORTS === 'true' ? lazy(() => import('./field-reports/FieldReportPreview')) : null
+
+type PortalRequest = { operation: string; payload?: Record<string, unknown> }
 
 export default function PortalFarm() {
   const [status, setStatus] = useState('Open Farm from the TCMS Portal.')
   const [available, setAvailable] = useState(false)
+  const [showFieldReports, setShowFieldReports] = useState(false)
   const [points, setPoints] = useState<{ code: string; name: string }[]>([])
 
   function request(operation: string) {
     if (!origin || !window.opener) return
-    window.dispatchEvent(new CustomEvent('tcms3-request', { detail: operation }))
+    window.dispatchEvent(new CustomEvent<PortalRequest>('tcms3-request', { detail: { operation } }))
   }
 
   useEffect(() => {
@@ -20,12 +24,15 @@ export default function PortalFarm() {
     let operation = ''
     let timer: number | undefined
     let ended = false
-    function send(next: string) {
+    function send(next: PortalRequest) {
       if (ended || pending) return
       window.clearTimeout(timer)
       pending = crypto.randomUUID()
-      operation = next
-      opener.postMessage({ type: 'tcms.module.request', version: 1, module: 'TCMS3', id: pending, operation }, origin)
+      operation = next.operation
+      opener.postMessage({
+        type: 'tcms.module.request', version: 1, module: 'TCMS3', id: pending, operation,
+        ...(next.payload === undefined ? {} : { payload: next.payload }),
+      }, origin)
       timer = window.setTimeout(() => {
         pending = ''
         setAvailable(false)
@@ -37,6 +44,7 @@ export default function PortalFarm() {
       const data = event.data
       if (event.origin !== origin || event.source !== opener || data?.version !== 1 || data?.module !== 'TCMS3') return
       if (data.type === 'tcms.module.closed') {
+        setShowFieldReports(false)
         ended = true
         pending = ''
         window.clearTimeout(timer)
@@ -56,25 +64,27 @@ export default function PortalFarm() {
         setPoints(Array.isArray(data.result) ? data.result : [])
       } else {
         const approved = data.result?.state === 'approved'
+        if (!approved) setShowFieldReports(false)
         if (!approved || !data.result?.permissions?.includes('farm.points.read')) setPoints([])
         setAvailable(approved && data.result?.permissions?.includes('farm.points.read') === true)
         setStatus(approved ? 'Farm access approved.' : `Farm access: ${data.result?.state || 'none'}.`)
       }
     }
-    function onRequest(event: Event) { send((event as CustomEvent<string>).detail) }
+    function onRequest(event: Event) { send((event as CustomEvent<PortalRequest>).detail) }
     window.addEventListener('message', receive)
     window.addEventListener('tcms3-request', onRequest)
-    const initial = window.setTimeout(() => send('access.status'), 0)
+    const initial = window.setTimeout(() => send({ operation: 'access.status' }), 0)
     const refresh = window.setInterval(() => {
       if (ended) return
       if (opener.closed) {
+        setShowFieldReports(false)
         ended = true
         pending = ''
         window.clearTimeout(timer)
         setAvailable(false)
         setPoints([])
         setStatus('Your Portal session ended. Open Farm again from the Portal.')
-      } else send('access.status')
+      } else send({ operation: 'access.status' })
     }, 30000)
     return () => {
       window.clearTimeout(initial)
@@ -85,12 +95,17 @@ export default function PortalFarm() {
     }
   }, [])
 
+  if (FieldReports && available && showFieldReports) {
+    return <Suspense fallback={<p>A carregar…</p>}><FieldReports origin={origin} onBack={() => setShowFieldReports(false)} /></Suspense>
+  }
+
   return <main>
     <h1>Mecuzi Digital Farm</h1>
     <p role="status">{status}</p>
     {origin && window.opener && <>
       <button onClick={() => request('access.request')}>Request Farm access</button>{' '}
       {available && <button onClick={() => request('points.read')}>View production points</button>}
+      {FieldReports && available && <button onClick={() => setShowFieldReports(true)}>Registos de Campo</button>}
     </>}
     {points.length > 0 && <ul>{points.map(point => <li key={point.code}>{point.name}</li>)}</ul>}
     {portal && <p><a href={portal}>Back to Portal</a></p>}
