@@ -1,6 +1,6 @@
 Mecuzi Farm | TCMS3 pilot | Firmino's deployment guide
-Use the private repository framycb-008991/mecuzi-farm-tcms3, branch portal/owner-deployment.
-The ZIP includes the compiled site in dist, server sources, migrations and checks.
+Use the private repository framycb-008991/mecuzi-farm-tcms3, review branch portal/owner-deployment. Merge reviewed changes into main for production.
+The ZIP includes the compiled site in dist, server sources and checks.
 Only dist belongs on the website. Keep the other files private.
 Portal entry https://fernandocossa-bot.github.io/tcms-portal/home.html
 Farm site https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site/
@@ -12,14 +12,12 @@ From the private branch root with Node 24 and Supabase CLI 3.5.0 installed, sign
   supabase login
   supabase link --project-ref qkcqjaihdrrmrkmgiejy
   supabase migration list
-  supabase db push --dry-run
-Compare remote history and schema first. These scripts create objects and cannot be rerun.
-Reference tables (20261202) must exist before the TCMS access migration (20261216000000).
-Administrative visits (20261216001000) is separate. If it is not approved, apply only missing
-reference and access SQL in order via the Farm SQL editor and record what was applied.
-If the dry run lists only approved missing migrations:
-  supabase db push
-Stop on schema drift or conflicting objects. Never reset the remote database.
+Do not push or replay migrations, reset the live database, or run seed.sql.
+Firmino applied the reference, access and administrative scripts manually, then removed
+the empty visits table. Reconcile schema and history separately before future migrations.
+Run deploy/inventory.sql read-only. Check that the access objects exist, permissions are
+restricted, and review legacy accounts, storage policies and production records privately.
+Do not recreate Visits or call the visits function. If access objects differ, stop and review.
 Confirm the production_points table only contains points intended for all approved Farm readers.
 The current points.read operation returns all points. No production-unit filtering is implemented.
 
@@ -27,16 +25,18 @@ The current points.read operation returns all points. No production-unit filteri
 Confirm Fernando's verified Portal user ID in deploy/owner.sql and the issuer before running it
 manually in the Farm SQL editor. It records database maintenance with a reserved zero actor ID,
 adds one protected binding, and stops on conflicting mappings. It does not alter existing admins.
-Keep Firmino's Farm membership. If he has no Portal mapping, assign Farm in Portal, request
+Firmino's active Portal ID is cb179e7c-5fb4-4310-ba12-d89cd63766ab. Farm eligibility was
+false at review. Fernando must assign Farm before Firmino can request access.
+Preserve Firmino's existing Farm membership. If he has no Portal mapping, assign Farm in Portal, request
 access through Farm, and have Fernando approve his verified pending ID as administrator.
 Supabase organization ownership and Farm application roles are separate.
 
-3. Gateway
+3. Gateway ¡X check staff continuity before setting secrets. Keep private hosting for the pilot.
   supabase secrets set --env-file deploy/farm.env --project-ref qkcqjaihdrrmrkmgiejy
   supabase functions deploy tcms-farm --project-ref qkcqjaihdrrmrkmgiejy
 Use the supplied supabase/config.jsonc. The function validates Portal credentials via tcms3-context.
 Keep the Farm service key server-side. No Portal password or secret is required.
-After checking legacy staff have Portal access, deploy the guarded legacy function if installed:
+The settings above disable legacy login immediately. Verify staff access BEFORE applying them. Deploy the guarded legacy function if installed:
   supabase functions deploy employee-sign-in --project-ref qkcqjaihdrrmrkmgiejy
 The included settings disable legacy login. Coordinate this cutover with existing staff.
 
