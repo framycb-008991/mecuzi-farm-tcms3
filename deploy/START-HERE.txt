@@ -25,13 +25,9 @@ The current points.read operation returns all points. No production-unit filteri
 Confirm Fernando's verified Portal user ID in deploy/owner.sql and the issuer before running it
 manually in the Farm SQL editor. It records database maintenance with a reserved zero actor ID,
 adds one protected binding, and stops on conflicting mappings. It does not alter existing admins.
-Firmino's active Portal ID is cb179e7c-5fb4-4310-ba12-d89cd63766ab. Farm eligibility was
-false at review. Fernando must assign Farm before Firmino can request access.
-Preserve Firmino's existing Farm membership. If he has no Portal mapping, assign Farm in Portal, request
-access through Farm, and have Fernando approve his verified pending ID as administrator.
-Supabase organization ownership and Farm application roles are separate.
+Firmino's Portal Farm assignment is verified. After confirming his identity, run deploy/firmino-manager.sql in the Farm SQL editor once. Expect approved, administrator, owner_binding false. Stop on conflicts.
 
-3. Gateway ¡X check staff continuity before setting secrets. Keep private hosting for the pilot.
+3. Gateway ï¿½X check staff continuity before setting secrets. Keep private hosting for the pilot.
   supabase secrets set --env-file deploy/farm.env --project-ref qkcqjaihdrrmrkmgiejy
   supabase functions deploy tcms-farm --project-ref qkcqjaihdrrmrkmgiejy
 Use the supplied supabase/config.jsonc. The function validates Portal credentials via tcms3-context.
@@ -64,5 +60,6 @@ Return gateway check output, deployed commit, site origin and failed step if any
 
 Rollback: restrict site access, restore previous site and function versions/configuration.
 Preserve memberships, audit history and operational records. Do not drop schemas or run reset.
+
 
 
