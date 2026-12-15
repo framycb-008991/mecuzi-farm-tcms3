@@ -1,28 +1,13 @@
 # Mecuzi Digital Farm
 
-This checkout starts the rebuild for the Mecuzi Farm Management System. Follow the [rebuild package](docs/rebuild/README.md), the [setup guide](docs/rebuild/01-project-setup.md), and the [phase gates](docs/rebuild/07-acceptance.md).
+This repository contains the standalone TCMS3 Farm Management module. Build from the repository root with `npm ci`, `npm run lint`, and `npm run build`. Deploy the generated `dist/` independently. [TCMS integration](TCMS-INTEGRATION.md) defines the current authentication and handoff contract. The rebuild documents in `docs/rebuild/` retain the earlier requirements and planning material.
 
-Mecuzi Farm is one independent module in a broader system that will have separate modules for other departments. Build and test the Farm module as a standalone application now. Its internal workflows belong to Mecuzi Farm. The broader system will add the Farm module later through an agreed integration interface.
+## Farm Supabase setup
 
-## Existing logbook contract
+The default build is TCMS3 Portal mode. See [TCMS integration](TCMS-INTEGRATION.md) for the gateway and broker contract. The instructions below describe the pre-integration standalone test setup. To use that setup deliberately in an isolated test environment, set `VITE_FARM_MODE=standalone` and set the test Edge Function secret `FARM_ENABLE_LEGACY_LOGIN=true`.
 
-The original visitor logbook specification and SQL are preserved in [docs/logbook-baseline](docs/logbook-baseline/). They govern the existing visitor check-in flow, including the `events` and `attendees` relationship and the current access policies. Keep farm data and staff authorization in the separate farm Supabase project. In particular, the logbook's `authenticated` attendee-read policy applies only to the logbook and does not grant farm access. Any future integration needs to preserve the logbook contract while enforcing farm permissions at the integration boundary.
+Use a dedicated Farm Supabase project for Auth, migrations, and the `employee-sign-in` Edge Function. In `.env.local`, set the Farm project URL and publishable key from `.env.example`. Apply migrations from this directory to the Farm project and deploy `employee-sign-in`. Disable public signup in hosted Auth settings and keep the Auth password endpoint rate limit enabled. The Edge Function relays that limit and returns generic credential errors.
 
-## Foundation setup
+Provision staff in Farm Auth with a confirmed email alias of `<employee-number>@staff.mecuzi.invalid` and a password through your administrator workflow. Use lowercase letters, digits and hyphens for the alias prefix. Staff enter their employee number and password. The module stores its session under a dedicated browser storage key. Use synthetic accounts during integration testing.
 
-Use Node 24, npm, and Docker. Create a private GitHub repository and obtain the staging and production Supabase project assignments before configuring hosted environments. The project setup guide lists the deployment and CI requirements.
-
-Run these commands from this checkout to install the locked dependencies and verify the foundation.
-
-```sh
-npm ci
-npm run lint
-npm run build
-npx --no-install supabase start
-npx --no-install supabase db reset
-npx --no-install supabase test db
-```
-
-The seed creates one farm, Mecuzi Farm, with Points A, B, and C. Point B is the main office. The reference tables deny browser access pending staff authorization policies.
-
-Phase 1 gates include a repeatable local database reset, synthetic employees, employee-number and password sign-in, role and record access tests within Mecuzi Farm, and audit. Track evidence for each gate in the repository before advancing to the daily administration modules.
+The current scaffold provides a sign-in screen and a signed-in landing view. Business workflow screens, role and record authorization, and account lifecycle features are pending. The included SQL migrations deny direct browser access to the Farm reference tables. Apply synthetic seed data only in development and CI.
