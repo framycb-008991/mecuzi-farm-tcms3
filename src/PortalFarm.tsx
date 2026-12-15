@@ -12,6 +12,8 @@ export default function PortalFarm() {
   const [showFieldReports, setShowFieldReports] = useState(false)
   const [points, setPoints] = useState<{ code: string; name: string }[]>([])
 
+  const [pointsMessage, setPointsMessage] = useState('')
+
   function request(operation: string) {
     if (!origin || !window.opener) return
     window.dispatchEvent(new CustomEvent<PortalRequest>('tcms3-request', { detail: { operation } }))
@@ -25,7 +27,15 @@ export default function PortalFarm() {
     let timer: number | undefined
     let ended = false
     function send(next: PortalRequest) {
-      if (ended || pending) return
+      if (ended) return
+      if (pending) {
+        if (next.operation === 'points.read') setPointsMessage('Another request is in progress. Please try again.')
+        return
+      }
+      if (next.operation === 'points.read') {
+        setPoints([])
+        setPointsMessage('Loading production points…')
+      }
       window.clearTimeout(timer)
       pending = crypto.randomUUID()
       operation = next.operation
@@ -35,6 +45,7 @@ export default function PortalFarm() {
       }, origin)
       timer = window.setTimeout(() => {
         pending = ''
+        setPointsMessage('')
         setAvailable(false)
         setPoints([])
         setStatus('The Portal is unavailable. Open Farm again from the Portal.')
@@ -48,6 +59,7 @@ export default function PortalFarm() {
         ended = true
         pending = ''
         window.clearTimeout(timer)
+        setPointsMessage('')
         setAvailable(false)
         setPoints([])
         setStatus('Your Portal session ended. Open Farm again from the Portal.')
@@ -57,15 +69,27 @@ export default function PortalFarm() {
       pending = ''
       window.clearTimeout(timer)
       if (data.ok !== true) {
+        setPointsMessage('')
         setAvailable(false)
         setPoints([])
         setStatus(data.error === 'SERVICE_UNAVAILABLE' ? 'Farm access is temporarily unavailable.' : 'Farm access is unavailable for this session.')
       } else if (operation === 'points.read') {
-        setPoints(Array.isArray(data.result) ? data.result : [])
+        const rows = data.result
+        if (!Array.isArray(rows) || !rows.every(row =>
+          typeof row?.code === 'string' && typeof row.name === 'string' && row.name.trim()
+        )) {
+          setPointsMessage('Farm returned an unexpected response. Please contact the Farm manager.')
+          return
+        }
+        setPoints(rows)
+        setPointsMessage(rows.length ? 'Production points: ' + rows.length : 'No production points were returned. Please check with the Farm manager.')
       } else {
         const approved = data.result?.state === 'approved'
         if (!approved) setShowFieldReports(false)
-        if (!approved || !data.result?.permissions?.includes('farm.points.read')) setPoints([])
+        if (!approved || !data.result?.permissions?.includes('farm.points.read')) {
+          setPoints([])
+          setPointsMessage('')
+        }
         setAvailable(approved && data.result?.permissions?.includes('farm.points.read') === true)
         setStatus(approved ? 'Farm access approved.' : `Farm access: ${data.result?.state || 'none'}.`)
       }
@@ -81,6 +105,7 @@ export default function PortalFarm() {
         ended = true
         pending = ''
         window.clearTimeout(timer)
+        setPointsMessage('')
         setAvailable(false)
         setPoints([])
         setStatus('Your Portal session ended. Open Farm again from the Portal.')
@@ -107,7 +132,8 @@ export default function PortalFarm() {
       {available && <button onClick={() => request('points.read')}>View production points</button>}
       {FieldReports && available && <button onClick={() => setShowFieldReports(true)}>Registos de Campo</button>}
     </>}
-    {points.length > 0 && <ul>{points.map(point => <li key={point.code}>{point.name}</li>)}</ul>}
+    {available && pointsMessage && <p role="status">{pointsMessage}</p>}
+    {available && points.length > 0 && <ul>{points.map((point, index) => <li key={index}>{point.code} — {point.name}</li>)}</ul>}
     {portal && <p><a href={portal}>Back to Portal</a></p>}
   </main>
 }
