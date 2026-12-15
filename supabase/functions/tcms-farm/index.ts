@@ -52,7 +52,9 @@ Deno.serve(async (request) => {
       return fail('SERVICE_UNAVAILABLE', 503)
     }
 
-    const result = await fetch(`${farmUrl}/rest/v1/rpc/tcms3_dispatch`, {
+    const dispatcher = actor.topManagement === true && ['access.status','points.read'].includes(body.operation)
+      ? 'tcms3_management_read' : 'tcms3_dispatch'
+    const result = await fetch(`${farmUrl}/rest/v1/rpc/${dispatcher}`, {
       method: 'POST',
       headers: { apikey: farmKey!, authorization: `Bearer ${farmKey}`, 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(5000),
