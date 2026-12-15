@@ -1,0 +1,67 @@
+Mecuzi Farm | TCMS3 pilot | Firmino's deployment guide
+Use the private repository framycb-008991/mecuzi-farm-tcms3, branch portal/owner-deployment.
+The ZIP includes the compiled site in dist, server sources, migrations and checks.
+Only dist belongs on the website. Keep the other files private.
+Portal entry https://fernandocossa-bot.github.io/tcms-portal/home.html
+Farm site https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site/
+Target Farm project qkcqjaihdrrmrkmgiejy. Never run these migrations on the Portal or Visitor Logbook.
+
+1. Database (Farm owner)
+Save a database backup, current deployment and previous function settings. Confirm the project.
+From the private branch root with Node 24 and Supabase CLI installed, sign in:
+  supabase login
+  supabase link --project-ref qkcqjaihdrrmrkmgiejy
+  supabase migration list
+  supabase db push --dry-run
+Compare remote history and schema first. These scripts create objects and cannot be rerun.
+Reference tables (20261202) must exist before the TCMS access migration (20261216000000).
+Administrative visits (20261216001000) is separate. If it is not approved, apply only missing
+reference and access SQL in order via the Farm SQL editor and record what was applied.
+If the dry run lists only approved missing migrations:
+  supabase db push
+Stop on schema drift or conflicting objects. Never reset the remote database.
+Confirm the production_points table only contains points intended for all approved Farm readers.
+The current points.read operation returns all points. No production-unit filtering is implemented.
+
+2. Owner mapping
+Confirm Fernando's verified Portal user ID in deploy/owner.sql and the issuer before running it
+manually in the Farm SQL editor. It records database maintenance with a reserved zero actor ID,
+adds one protected binding, and stops on conflicting mappings. It does not alter existing admins.
+Keep Firmino's Farm membership. If he has no Portal mapping, assign Farm in Portal, request
+access through Farm, and have Fernando approve his verified pending ID as administrator.
+Supabase organization ownership and Farm application roles are separate.
+
+3. Gateway
+  supabase secrets set --env-file deploy/farm.env --project-ref qkcqjaihdrrmrkmgiejy
+  supabase functions deploy tcms-farm --project-ref qkcqjaihdrrmrkmgiejy
+Use the supplied supabase/config.toml. The function validates Portal credentials via tcms3-context.
+Keep the Farm service key server-side. No Portal password or secret is required.
+After checking legacy staff have Portal access, deploy the guarded legacy function if installed:
+  supabase functions deploy employee-sign-in --project-ref qkcqjaihdrrmrkmgiejy
+The included settings disable legacy login. Coordinate this cutover with existing staff.
+
+4. Website
+Publish the contents of dist at the Farm site root using owner hosting controls. If the host
+requires a source build, use the private branch, copy deploy/frontend.env to .env.production
+in a clean checkout, run npm ci then npm run build and publish dist.
+Allow intended Portal users to load the Farm shell without a separate hosting login. No data
+should be embedded in the public shell. Keep window.opener intact across origins. If hosting
+blocks opener or needs a different domain, coordinate the exact new origin with Fernando first.
+Portal mode exposes request access and view production points only. It does not activate all
+standalone functions. Leave the visitor logbook unchanged.
+
+5. Acceptance
+  node deploy/verify.mjs
+Expect five passes. These public checks do not prove authenticated access.
+With Fernando use synthetic Portal employee and reviewer accounts. Check unassigned denial,
+assignment, first login, one-click launch with Portal tab open, duplicate request, approval
+in Module permissions, point visibility, denial of employee reviews and owner changes,
+rejection with a second account, logout and account change. Confirm a revoked reader loses
+access on the next request and displayed points clear on refresh. The Portal queue only lists
+pending users. Test revocation via the Farm database test in a disposable local environment
+until an approved-member list is available. Record any untested live cases.
+Return gateway check output, deployed commit, site origin and failed step if any. No secrets.
+
+Rollback: restrict site access, restore previous site and function versions/configuration.
+Preserve memberships, audit history and operational records. Do not drop schemas or run reset.
+

@@ -1,0 +1,5 @@
+project_id = "mecuzi-farm-tcms3"
+
+# The gateway checks the foreign Portal session through tcms3-context.
+[functions.tcms-farm]
+verify_jwt = false
