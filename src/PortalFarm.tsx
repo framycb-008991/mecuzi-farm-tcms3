@@ -8,6 +8,7 @@ type PortalRequest = { operation: string; payload?: Record<string, unknown> }
 
 export default function PortalFarm() {
   const [status, setStatus] = useState('Open Farm from the TCMS Portal.')
+  const [manager, setManager] = useState(false)
   const [available, setAvailable] = useState(false)
   const [showFieldReports, setShowFieldReports] = useState(false)
   const [points, setPoints] = useState<{ code: string; name: string }[]>([])
@@ -85,6 +86,7 @@ export default function PortalFarm() {
         setPointsMessage(rows.length ? 'Production points: ' + rows.length : 'No production points were returned. Please check with the Farm manager.')
       } else {
         const approved = data.result?.state === 'approved'
+        setManager(approved && data.result?.permissions?.includes('farm.access.review') === true)
         if (!approved) setShowFieldReports(false)
         if (!approved || !data.result?.permissions?.includes('farm.points.read')) {
           setPoints([])
@@ -128,12 +130,14 @@ export default function PortalFarm() {
     <h1>Mecuzi Digital Farm</h1>
     <p role="status">{status}</p>
     {origin && window.opener && <>
-      <button onClick={() => request('access.request')}>Request Farm access</button>{' '}
+      {!available && <button onClick={() => request('access.request')}>Request Farm access</button>}{' '}
       {available && <button onClick={() => request('points.read')}>View production points</button>}
       {FieldReports && available && <button onClick={() => setShowFieldReports(true)}>Registos de Campo</button>}
     </>}
     {available && pointsMessage && <p role="status">{pointsMessage}</p>}
     {available && points.length > 0 && <ul>{points.map((point, index) => <li key={index}>{point.code} — {point.name}</li>)}</ul>}
+    {available && manager && <p><a href={new URL('permissions.html#farm',portal).href} target="_blank" rel="noopener noreferrer">Manage Farm access</a></p>}
+    {portal && !available && <p><a href={portal+'#farm'}>Continue to Farm with TCMS</a></p>}
     {portal && <p><a href={portal}>Back to Portal</a></p>}
   </main>
 }

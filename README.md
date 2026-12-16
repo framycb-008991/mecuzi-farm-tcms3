@@ -1,5 +1,9 @@
 # Mecuzi Digital Farm
 
+[Open Mecuzi Farm with TCMS](https://fernandocossa-bot.github.io/tcms-portal/home.html#farm) · [Farm permissions](https://fernandocossa-bot.github.io/tcms-portal/permissions.html#farm)
+
+Sign in with your own TCMS account, choose Open module and keep the Portal tab open. The Farm gateway verifies your membership. GitHub access only controls the repository.
+
 This repository contains the standalone TCMS3 Farm Management module. Build from the repository root with `npm ci`, `npm run lint`, and `npm run build`. Deploy the generated `dist/` independently. [TCMS integration](TCMS-INTEGRATION.md) defines the current authentication and handoff contract. The rebuild documents in `docs/rebuild/` retain the earlier requirements and planning material.
 
 ## GitHub Pages
